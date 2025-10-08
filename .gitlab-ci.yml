@@ -1,0 +1,22 @@
+stages:
+  - 🏗️build
+  - 📦push
+  - 🚀deploy
+
+include:
+  - project: 'IUT_INF63/generic-ci'
+    ref: 'main'
+    file:
+      - 'build/.docker-build.yml'
+      - 'deploy/.docker-deploy.yml'
+      - 'build/.documentation-build.yml'
+
+push-dotnet-image:
+  extends: .build-and-push-docker-image
+  stage: 📦push
+  variables:
+    DOCKERFILE_RELATIVE_PATH: Dockerfile
+    DOCKERFILE_CONTEXT_PATH: .
+    DESTINATION_REGISTRY_IMAGE_NAME: codefirst.iut.uca.fr/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
+    DESTINATION_REGISTRY_IMAGE_VERSION: main
+  when: on_success

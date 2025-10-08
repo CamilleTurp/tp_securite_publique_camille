@@ -1,0 +1,38 @@
+services:
+  # Le serveur vulnérable à CRIME
+  server:
+    image: codefirst.iut.uca.fr/caturpinet/tp_securiter_camille:main
+    container_name: crime-server
+    ports:
+      - "4433:4433"
+    volumes:
+      - ./certs:/certs
+    command: >
+      sh -c "
+        # Générer les certificats seulement s'ils n'existent pas
+        if [ ! -f /certs/server.key ] || [ ! -f /certs/server.crt ]; then
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /certs/server.key -out /certs/server.crt -subj '/CN=localhost';
+        fi;
+        # Lancer le serveur SSL avec les bons chemins
+        openssl s_server -accept 4433 -cert /certs/server.crt -key /certs/server.key -www
+      "
+
+  # Le client/attaquant
+  attacker:
+    image: codefirst.iut.uca.fr/caturpinet/tp_securiter_camille:main
+    container_name: crime-attacker
+    stdin_open: true
+    tty: true
+    depends_on:
+      - server
+    volumes:
+      - ./certs:/certs
+    working_dir: /
+    command: >
+      sh -c "
+        # Attendre que la clé existe (sécurité contre problème de timing)
+        while [ ! -f /certs/server.key ]; do
+          echo 'attente /certs/server.key...'; sleep 0.5;
+        done;
+        bash
+      "
